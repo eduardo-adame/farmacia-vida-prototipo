@@ -87,6 +87,12 @@ class Producto extends Model
         return $this->hasMany(KardexProducto::class, 'producto_id');
     }
 
+    // Líneas de venta en las que ha aparecido este producto
+    public function detallesVenta()
+    {
+        return $this->hasMany(DetalleVenta::class, 'producto_id');
+    }
+
     /**
      * Recalcula y actualiza stock_total sumando cantidades de todos los lotes.
      * Llama a este método siempre que se modifiquen los lotes.

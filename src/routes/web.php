@@ -7,6 +7,7 @@ use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\LoteController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProductoController;
+use App\Http\Controllers\VentaController;
 
 // ── Autenticación ──────────────────────────────────────────
 Route::get('/',       [LoginController::class, 'showLoginForm'])->name('login');
@@ -60,6 +61,15 @@ Route::middleware(['auth', 'sesion.activa'])->group(function () {
         Route::delete('/{id}',          [ProductoController::class, 'destroy'])->name('destroy')->middleware('rol:dueno');
         Route::patch('/{id}/activar',   [ProductoController::class, 'activar'])->name('activar')->middleware('rol:dueno');
         Route::post('/{id}/lotes',      [LoteController::class, 'store'])->name('lotes.store')->middleware('rol:dueno');
+    });
+
+    // ── Ventas ─────────────────────────────────────────────
+    Route::middleware('rol:dueno,vendedor')->prefix('ventas')->name('ventas.')->group(function () {
+        Route::get('/',                [VentaController::class, 'index'])->name('index');
+        Route::post('/',               [VentaController::class, 'store'])->name('store');
+        Route::get('/historial',       [VentaController::class, 'historial'])->name('historial');
+        Route::get('/{id}',            [VentaController::class, 'show'])->name('show');
+        Route::patch('/{id}/cancelar', [VentaController::class, 'cancelar'])->name('cancelar')->middleware('rol:dueno');
     });
 
 });

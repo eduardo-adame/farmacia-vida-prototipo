@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use App\Models\Lote;
 use App\Models\Producto;
+use App\Models\Venta;
 
-// Controlador que prepara los indicadores del panel de inventario.
+// Controlador que prepara los indicadores del panel principal.
 class PanelController extends Controller
 {
     public function index()
@@ -25,6 +26,18 @@ class PanelController extends Controller
             ->limit(5)
             ->get();
 
+        // Ventas completadas del día.
+        $ventasHoy = Venta::whereDate('fecha_hora', today())
+            ->where('estado', 'completada')
+            ->sum('total');
+        $totalVentasHoy = Venta::whereDate('fecha_hora', today())
+            ->where('estado', 'completada')
+            ->count();
+        $ultimasVentas = Venta::with('vendedor')
+            ->orderByDesc('fecha_hora')
+            ->limit(5)
+            ->get();
+
         $totalProductos       = Producto::activos()->count();
         $totalCategorias      = Categoria::count();
         $totalStockCritico    = Producto::stockCritico()->count();
@@ -34,6 +47,9 @@ class PanelController extends Controller
         return view('dashboard', compact(
             'stockCritico',
             'lotesProximosAVencer',
+            'ventasHoy',
+            'totalVentasHoy',
+            'ultimasVentas',
             'totalProductos',
             'totalCategorias',
             'totalStockCritico',

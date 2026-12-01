@@ -2,14 +2,17 @@
 
 Prototipo web desarrollado con Laravel para validar los módulos principales del sistema de farmacia.
 
-## Versión actual
+## Módulos incluidos
 
-Esta versión incluye los módulos de **acceso** e **inventario**:
+### Acceso
 
 - Inicio y cierre de sesión.
 - Control de sesión por inactividad.
 - Roles de dueño, vendedor y médico.
 - Administración de usuarios y cambio de contraseña.
+
+### Inventario
+
 - Catálogo de productos con SKU y código de barras.
 - Categorías de productos.
 - Lotes con fecha de vencimiento y cálculo de stock.
@@ -17,7 +20,14 @@ Esta versión incluye los módulos de **acceso** e **inventario**:
 - Kardex de entradas y salidas.
 - Proveedor como catálogo de apoyo para el alta de productos (sin CRUD propio).
 
-La versión posterior agrega el módulo de ventas.
+### Ventas
+
+- Punto de venta con búsqueda de productos.
+- Descuento de lotes con método FEFO (primero en vencer, primero en salir).
+- Registro de ventas, detalles y movimientos de kardex.
+- Historial y comprobante de venta.
+- Cancelación de ventas por parte del dueño, con devolución de stock.
+- Receta mínima para productos que la requieren: folio, indicaciones, fecha, estado y venta asociada.
 
 ## Requisitos
 
@@ -60,6 +70,10 @@ La versión posterior agrega el módulo de ventas.
 | `dueno` | `dueno1234` | Dueño |
 | `vendedor` | `vendedor1234` | Vendedor |
 | `medico` | `medico1234` | Médico |
+
+## Receta de demostración
+
+El seed incluye la receta `REC-DEMO-0001` para probar la venta de productos que requieren receta.
 
 ## Alcance
 

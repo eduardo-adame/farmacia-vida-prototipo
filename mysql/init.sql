@@ -104,3 +104,59 @@ CREATE TABLE kardex_producto (
         FOREIGN KEY (usuario_id) REFERENCES usuario (id)
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
+
+-- ============================================================
+--  BLOQUE 3 — VENTAS
+-- ============================================================
+
+CREATE TABLE venta (
+    id          INT           NOT NULL AUTO_INCREMENT,
+    vendedor_id INT           NOT NULL,
+    folio       VARCHAR(30)   NOT NULL,
+    fecha_hora  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    total       DECIMAL(10,2) NOT NULL,
+    estado      ENUM('completada','cancelada') NOT NULL DEFAULT 'completada',
+    CONSTRAINT pk_venta PRIMARY KEY (id),
+    CONSTRAINT uq_venta_folio UNIQUE (folio),
+    CONSTRAINT chk_venta_total CHECK (total >= 0),
+    CONSTRAINT fk_venta_vendedor
+        FOREIGN KEY (vendedor_id) REFERENCES usuario (id)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE receta (
+    id           INT          NOT NULL AUTO_INCREMENT,
+    venta_id     INT          NULL,
+    folio        VARCHAR(30)  NOT NULL,
+    indicaciones TEXT         NULL,
+    fecha        DATE         NOT NULL,
+    estado       ENUM('activa','usada','vencida') NOT NULL DEFAULT 'activa',
+    CONSTRAINT pk_receta PRIMARY KEY (id),
+    CONSTRAINT uq_receta_folio UNIQUE (folio),
+    CONSTRAINT fk_receta_venta
+        FOREIGN KEY (venta_id) REFERENCES venta (id)
+        ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE detalle_venta (
+    id               INT           NOT NULL AUTO_INCREMENT,
+    venta_id         INT           NOT NULL,
+    producto_id      INT           NOT NULL,
+    receta_id        INT           NULL,
+    cantidad         INT           NOT NULL,
+    precio_unitario  DECIMAL(10,2) NOT NULL,
+    descuento_manual DECIMAL(5,2)  NOT NULL DEFAULT 0.00,
+    CONSTRAINT pk_detalle_venta PRIMARY KEY (id),
+    CONSTRAINT chk_det_venta_cantidad CHECK (cantidad > 0),
+    CONSTRAINT chk_det_venta_precio   CHECK (precio_unitario >= 0),
+    CONSTRAINT chk_det_venta_descuento CHECK (descuento_manual BETWEEN 0 AND 100),
+    CONSTRAINT fk_det_venta_venta
+        FOREIGN KEY (venta_id) REFERENCES venta (id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_det_venta_producto
+        FOREIGN KEY (producto_id) REFERENCES producto (id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_det_venta_receta
+        FOREIGN KEY (receta_id) REFERENCES receta (id)
+        ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB;

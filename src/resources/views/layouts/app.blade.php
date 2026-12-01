@@ -327,6 +327,9 @@
         </a>
 
         @if(in_array(auth()->user()->rol, ['dueno', 'vendedor']))
+        <a href="{{ route('ventas.index') }}" class="nav-link {{ request()->routeIs('ventas.*') ? 'active' : '' }}">
+            <i data-lucide="shopping-cart" style="width:18px;height:18px;"></i> Ventas
+        </a>
         <a href="{{ route('productos.index') }}" class="nav-link {{ request()->routeIs('productos.*') ? 'active' : '' }}">
             <i data-lucide="package" style="width:18px;height:18px;"></i> Inventario
         </a>

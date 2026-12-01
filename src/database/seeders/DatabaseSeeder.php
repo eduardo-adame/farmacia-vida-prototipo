@@ -69,5 +69,14 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
         }
+
+        // Receta de demostración para poder vender productos que la requieren.
+        DB::table('receta')->insertOrIgnore([
+            'venta_id'     => null,
+            'folio'        => 'REC-DEMO-0001',
+            'indicaciones' => 'Receta de demostración del prototipo.',
+            'fecha'        => now()->toDateString(),
+            'estado'       => 'activa',
+        ]);
     }
 }
