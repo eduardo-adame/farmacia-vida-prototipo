@@ -1,76 +1,165 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Git Bash en Windows puede convertir rutas como /var/www/html.
+export MSYS_NO_PATHCONV=1
+
+cd "$(dirname "$0")"
+
+FRESH=false
+case "${1:-}" in
+    "")
+        ;;
+    --fresh)
+        FRESH=true
+        ;;
+    *)
+        echo "Uso: ./setup.sh [--fresh]" >&2
+        exit 1
+        ;;
+esac
 
 echo "═══════════════════════════════════════════════════"
-echo "  Farmacia y Consultorio Vida — Configuración Inicial"
+echo "  Farmacia y Consultorio Vida — Configuración inicial"
 echo "═══════════════════════════════════════════════════"
-echo ""
+echo
+
+if ! command -v docker >/dev/null 2>&1; then
+    echo "ERROR: Docker no está instalado o no está en el PATH." >&2
+    exit 1
+fi
+
+if ! docker compose version >/dev/null 2>&1; then
+    echo "ERROR: Docker Compose no está disponible." >&2
+    exit 1
+fi
+
+wait_for_php() {
+    echo "⏳ Esperando a PHP..."
+    for attempt in $(seq 1 30); do
+        if docker compose exec -T php true >/dev/null 2>&1; then
+            echo "✅ PHP está listo."
+            return 0
+        fi
+
+        if [ "$attempt" -eq 30 ]; then
+            echo "ERROR: el contenedor PHP no está disponible." >&2
+            docker compose logs php >&2
+            return 1
+        fi
+
+        sleep 2
+    done
+}
+
+if [ "$FRESH" = true ]; then
+    echo "🧹 Eliminando contenedores y volúmenes anteriores..."
+    docker compose down -v --remove-orphans
+fi
 
 # 1. Crear .env si no existe
 if [ ! -f ./src/.env ]; then
-    echo "📄 Creando archivo .env..."
+    echo "📄 Creando archivo .env desde .env.example..."
     cp ./src/.env.example ./src/.env
 fi
 
-# 2. Levantar contenedores
-echo "🐳 Levantando contenedores..."
-docker compose up -d --build
+# 2. Levantar primero los servicios necesarios para preparar la aplicación
+echo "🐳 Construyendo y levantando MySQL, PHP y Nginx..."
+docker compose up -d --build mysql php nginx
 
-# 3. Esperar MySQL
-echo "⏳ Esperando a MySQL..."
-sleep 15
+# 3. Esperar a que MySQL esté saludable
+echo "⏳ Esperando a que MySQL esté listo..."
+for attempt in $(seq 1 90); do
+    mysql_id="$(docker compose ps -q mysql 2>/dev/null || true)"
+    status="missing"
 
-# 4. Instalar dependencias PHP
+    if [ -n "$mysql_id" ]; then
+        status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}unknown{{end}}' "$mysql_id" 2>/dev/null || true)"
+    fi
+
+    if [ "$status" = "healthy" ]; then
+        echo "✅ MySQL está listo."
+        break
+    fi
+
+    if [ "$attempt" -eq 90 ]; then
+        echo "ERROR: MySQL no llegó al estado healthy." >&2
+        docker compose logs mysql >&2
+        exit 1
+    fi
+
+    sleep 2
+done
+
+# 4. Esperar a que el contenedor PHP acepte comandos
+wait_for_php
+
+# 5. Dependencias PHP
 echo "📦 Instalando dependencias PHP..."
-docker exec -it farmacia_php bash -c "
-  cd /var/www/html &&
-  composer install
+docker compose exec -T php sh -c "
+    cd /var/www/html &&
+    composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
 "
 
-# 5. Generar APP_KEY
-echo "🔑 Generando APP_KEY..."
-docker exec -it farmacia_php bash -c "
-  cd /var/www/html &&
-  php artisan key:generate
-"
+# 6. APP_KEY solo si está vacía
+if grep -q '^APP_KEY=$' ./src/.env; then
+    echo "🔑 Generando APP_KEY..."
+    docker compose exec -T php sh -c "cd /var/www/html && php artisan key:generate --force"
 
-# 6. Permisos
+    # El contenedor recibió APP_KEY vacía al crearse; hay que recrearlo
+    # para que Docker Compose vuelva a leer src/.env.
+    echo "🔄 Recargando PHP y Nginx con la nueva APP_KEY..."
+    docker compose up -d --force-recreate php nginx
+    wait_for_php
+else
+    echo "🔑 APP_KEY ya está configurada; se conserva."
+fi
+
+# 7. Permisos
 echo "🔐 Configurando permisos..."
-docker exec -it farmacia_php bash -c "
-  chmod -R 775 storage bootstrap/cache &&
-  chown -R www-data:www-data storage bootstrap/cache
+docker compose exec -T php sh -c "
+    chmod -R 775 storage bootstrap/cache &&
+    chown -R www-data:www-data storage bootstrap/cache
 "
 
-# 7. Migraciones + seeders
+# 8. Migraciones + seeders
 echo "🗄️ Ejecutando migraciones y seeders..."
-docker exec -it farmacia_php bash -c "
-  cd /var/www/html &&
-  php artisan migrate --seed --force
+docker compose exec -T php sh -c "cd /var/www/html && php artisan migrate --seed --force"
+
+# 9. Dependencias Node y build reproducible
+echo "📦 Instalando dependencias Node con npm ci y compilando assets..."
+docker compose stop node >/dev/null 2>&1 || true
+docker compose run --rm --no-deps -T node sh -c "
+    cd /var/www/html &&
+    npm ci &&
+    npm run build
 "
 
-# 8. Node
-echo "📦 Instalando dependencias Node..."
-docker exec -it farmacia_node sh -c "
-  cd /var/www/html &&
-  npm install
-"
+# 10. Levantar servidor de desarrollo Node
+echo "🎨 Levantando servidor de desarrollo Node..."
+docker compose up -d node
 
-# 9. Build assets
-echo "🔨 Compilando assets..."
-docker exec -it farmacia_node sh -c "
-  cd /var/www/html &&
-  npm run build
-"
-
-# 10. Limpiar caché
+# 11. Limpiar caché
 echo "🧹 Limpiando caché..."
-docker exec -it farmacia_php bash -c "
-  cd /var/www/html &&
-  php artisan optimize:clear
-"
+docker compose exec -T php sh -c "cd /var/www/html && php artisan optimize:clear"
 
-echo ""
+echo
 echo "═══════════════════════════════════════════════════"
 echo "  ✅ Instalación completada"
-echo ""
-echo "  🌐 Accede al sistema en: http://localhost:8080"
+echo "═══════════════════════════════════════════════════"
+echo
+echo "  🌐 Acceso: http://localhost:8080"
+echo
+echo "  Credenciales de demostración:"
+echo "  ┌────────────┬───────────────┬──────────┐"
+echo "  │ Usuario    │ Contraseña    │ Rol      │"
+echo "  ├────────────┼───────────────┼──────────┤"
+echo "  │ dueno      │ dueno1234     │ Dueño    │"
+echo "  │ vendedor   │ vendedor1234  │ Vendedor │"
+echo "  │ medico     │ medico1234    │ Médico   │"
+echo "  └────────────┴───────────────┴──────────┘"
+echo
+echo "  Receta de demostración: REC-DEMO-0001"
+echo
+echo "  Para reinstalar desde cero: ./setup.sh --fresh"
 echo "═══════════════════════════════════════════════════"

@@ -65,6 +65,53 @@
             margin-top: 16px;
             display: flex; align-items: center; justify-content: center; gap: 4px;
         }
+        .demo-access {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px solid #E2E8F0;
+        }
+        .demo-access-title {
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748B;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .demo-access-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 5px 8px;
+            align-items: center;
+            font-size: 12px;
+        }
+        .demo-access-grid code {
+            background: #F1F5F9;
+            color: #0F172A;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11.5px;
+        }
+        .demo-access-head {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #94A3B8;
+            font-weight: 700;
+        }
+        .demo-role {
+            color: #64748B;
+            font-size: 11px;
+            text-align: right;
+        }
+        .demo-access-note {
+            font-size: 10.5px;
+            color: #64748B;
+            text-align: center;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
     </style>
 </head>
 <body>
@@ -103,7 +150,33 @@
         </div>
         <button type="submit" class="btn-login">Iniciar Sesión</button>
     </form>
-    
+
+    @if(app()->environment('local'))
+    <div class="demo-access">
+        <div class="demo-access-title">Acceso de demostración</div>
+        <div class="demo-access-grid">
+            <span class="demo-access-head">Usuario</span>
+            <span class="demo-access-head">Contraseña</span>
+            <span class="demo-access-head demo-role">Rol</span>
+
+            <code>dueno</code>
+            <code>dueno1234</code>
+            <span class="demo-role">Dueño</span>
+
+            <code>vendedor</code>
+            <code>vendedor1234</code>
+            <span class="demo-role">Vendedor</span>
+
+            <code>medico</code>
+            <code>medico1234</code>
+            <span class="demo-role">Médico</span>
+        </div>
+        <div class="demo-access-note">
+            Cuentas creadas por DatabaseSeeder · Receta demo: REC-DEMO-0001
+        </div>
+    </div>
+    @endif
+
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>lucide.createIcons();</script>

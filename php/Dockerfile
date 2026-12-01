@@ -51,6 +51,7 @@ RUN composer install \
 
 FROM php-base AS app
 
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY php/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 COPY --chown=www-data:www-data src/ ./
 COPY --from=vendor --chown=www-data:www-data /var/www/html/vendor ./vendor
