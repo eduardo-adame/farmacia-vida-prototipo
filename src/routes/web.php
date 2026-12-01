@@ -3,7 +3,10 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\UsuarioController;
+use App\Http\Controllers\CategoriaController;
+use App\Http\Controllers\LoteController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\ProductoController;
 
 // ── Autenticación ──────────────────────────────────────────
 Route::get('/',       [LoginController::class, 'showLoginForm'])->name('login');
@@ -30,6 +33,33 @@ Route::middleware(['auth', 'sesion.activa'])->group(function () {
         Route::put('/{id}',           [UsuarioController::class, 'update'])->name('update');
         Route::patch('/{id}/estado',  [UsuarioController::class, 'toggleEstado'])->name('toggle-estado');
         Route::patch('/{id}/reset',   [UsuarioController::class, 'resetPassword'])->name('reset-password');
+    });
+
+    // ── Categorías ─────────────────────────────────────────
+    Route::middleware('rol:dueno,vendedor')->prefix('categorias')->name('categorias.')->group(function () {
+        Route::get('/',            [CategoriaController::class, 'index'])->name('index');
+        Route::get('/crear',       [CategoriaController::class, 'create'])->name('create')->middleware('rol:dueno');
+        Route::post('/',           [CategoriaController::class, 'store'])->name('store')->middleware('rol:dueno');
+        Route::get('/{id}/editar', [CategoriaController::class, 'edit'])->name('edit')->middleware('rol:dueno');
+        Route::put('/{id}',        [CategoriaController::class, 'update'])->name('update')->middleware('rol:dueno');
+    });
+
+    // ── Productos e inventario ─────────────────────────────
+    // La búsqueda se declara antes del comodín /{id}.
+    Route::middleware('rol:dueno,vendedor')
+         ->get('/productos/buscar', [ProductoController::class, 'buscarAjax'])
+         ->name('productos.buscar-ajax');
+
+    Route::middleware('rol:dueno,vendedor')->prefix('productos')->name('productos.')->group(function () {
+        Route::get('/',                 [ProductoController::class, 'index'])->name('index');
+        Route::get('/crear',            [ProductoController::class, 'create'])->name('create')->middleware('rol:dueno');
+        Route::post('/',                [ProductoController::class, 'store'])->name('store')->middleware('rol:dueno');
+        Route::get('/{id}',             [ProductoController::class, 'show'])->name('show');
+        Route::get('/{id}/editar',      [ProductoController::class, 'edit'])->name('edit')->middleware('rol:dueno');
+        Route::put('/{id}',             [ProductoController::class, 'update'])->name('update')->middleware('rol:dueno');
+        Route::delete('/{id}',          [ProductoController::class, 'destroy'])->name('destroy')->middleware('rol:dueno');
+        Route::patch('/{id}/activar',   [ProductoController::class, 'activar'])->name('activar')->middleware('rol:dueno');
+        Route::post('/{id}/lotes',      [LoteController::class, 'store'])->name('lotes.store')->middleware('rol:dueno');
     });
 
 });

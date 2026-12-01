@@ -4,15 +4,20 @@ Prototipo web desarrollado con Laravel para validar los módulos principales del
 
 ## Versión actual
 
-Esta primera versión incluye únicamente el módulo de **acceso**:
+Esta versión incluye los módulos de **acceso** e **inventario**:
 
 - Inicio y cierre de sesión.
 - Control de sesión por inactividad.
 - Roles de dueño, vendedor y médico.
-- Administración de usuarios.
-- Cambio de contraseña.
+- Administración de usuarios y cambio de contraseña.
+- Catálogo de productos con SKU y código de barras.
+- Categorías de productos.
+- Lotes con fecha de vencimiento y cálculo de stock.
+- Alertas de stock crítico y próximos vencimientos.
+- Kardex de entradas y salidas.
+- Proveedor como catálogo de apoyo para el alta de productos (sin CRUD propio).
 
-Las versiones posteriores agregan inventario y ventas.
+La versión posterior agrega el módulo de ventas.
 
 ## Requisitos
 
@@ -55,15 +60,6 @@ Las versiones posteriores agregan inventario y ventas.
 | `dueno` | `dueno1234` | Dueño |
 | `vendedor` | `vendedor1234` | Vendedor |
 | `medico` | `medico1234` | Médico |
-
-## Estructura
-
-- `src/`: aplicación Laravel.
-- `mysql/`: script de base de datos.
-- `nginx/`: configuración del servidor web.
-- `php/`: imagen de PHP.
-- `docker-compose.yml`: entorno local.
-- `setup.sh`: instalación automatizada.
 
 ## Alcance
 

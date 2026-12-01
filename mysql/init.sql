@@ -20,3 +20,87 @@ CREATE TABLE usuario (
     CONSTRAINT pk_usuario PRIMARY KEY (id),
     CONSTRAINT uq_usuario_username UNIQUE (username)
 ) ENGINE=InnoDB;
+
+-- ============================================================
+--  BLOQUE 2 — CATÁLOGOS MAESTROS E INVENTARIO
+-- ============================================================
+
+CREATE TABLE categoria (
+    id          INT          NOT NULL AUTO_INCREMENT,
+    nombre      VARCHAR(80)  NOT NULL,
+    descripcion VARCHAR(200) NULL,
+    CONSTRAINT pk_categoria PRIMARY KEY (id),
+    CONSTRAINT uq_categoria_nombre UNIQUE (nombre)
+) ENGINE=InnoDB;
+
+CREATE TABLE proveedor (
+    id                 INT          NOT NULL AUTO_INCREMENT,
+    nombre_empresa     VARCHAR(120) NOT NULL,
+    nombre_contacto    VARCHAR(120) NOT NULL,
+    telefono           VARCHAR(20)  NOT NULL,
+    rfc                VARCHAR(13)  NULL,
+    correo_electronico VARCHAR(100) NULL,
+    estado             ENUM('activo','inactivo') NOT NULL DEFAULT 'activo',
+    CONSTRAINT pk_proveedor PRIMARY KEY (id),
+    CONSTRAINT uq_proveedor_empresa UNIQUE (nombre_empresa)
+) ENGINE=InnoDB;
+
+CREATE TABLE producto (
+    id               INT             NOT NULL AUTO_INCREMENT,
+    proveedor_id     INT             NOT NULL,
+    categoria_id     INT             NOT NULL,
+    nombre           VARCHAR(150)    NOT NULL,
+    sku              VARCHAR(50)     NOT NULL,
+    codigo_barras    VARCHAR(50)     NULL,
+    precio_compra    DECIMAL(10,2)   NOT NULL,
+    precio_venta     DECIMAL(10,2)   NOT NULL,
+    stock_total      INT             NOT NULL DEFAULT 0,
+    stock_minimo     INT             NOT NULL DEFAULT 0,
+    requiere_receta  TINYINT(1)      NOT NULL DEFAULT 0,
+    estado           ENUM('activo','inactivo') NOT NULL DEFAULT 'activo',
+    CONSTRAINT pk_producto PRIMARY KEY (id),
+    CONSTRAINT uq_producto_nombre UNIQUE (nombre),
+    CONSTRAINT uq_producto_sku UNIQUE (sku),
+    CONSTRAINT chk_precio_compra CHECK (precio_compra >= 0),
+    CONSTRAINT chk_precio_venta CHECK (precio_venta >= 0),
+    CONSTRAINT chk_stock_total CHECK (stock_total >= 0),
+    CONSTRAINT chk_stock_minimo CHECK (stock_minimo >= 0),
+    CONSTRAINT fk_producto_proveedor
+        FOREIGN KEY (proveedor_id) REFERENCES proveedor (id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_producto_categoria
+        FOREIGN KEY (categoria_id) REFERENCES categoria (id)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE lote (
+    id                INT          NOT NULL AUTO_INCREMENT,
+    producto_id       INT          NOT NULL,
+    numero_lote       VARCHAR(50)  NOT NULL,
+    cantidad          INT          NOT NULL DEFAULT 0,
+    fecha_vencimiento DATE         NOT NULL,
+    fecha_ingreso     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_lote PRIMARY KEY (id),
+    CONSTRAINT chk_lote_cantidad CHECK (cantidad >= 0),
+    CONSTRAINT fk_lote_producto
+        FOREIGN KEY (producto_id) REFERENCES producto (id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE kardex_producto (
+    id            INT  NOT NULL AUTO_INCREMENT,
+    producto_id   INT  NOT NULL,
+    usuario_id    INT  NOT NULL,
+    tipo          ENUM('entrada','salida','ajuste','venta','devolucion') NOT NULL,
+    cantidad      INT  NOT NULL,
+    referencia_id INT  NULL,
+    fecha_hora    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_kardex PRIMARY KEY (id),
+    CONSTRAINT chk_kardex_cantidad CHECK (cantidad <> 0),
+    CONSTRAINT fk_kardex_producto
+        FOREIGN KEY (producto_id) REFERENCES producto (id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_kardex_usuario
+        FOREIGN KEY (usuario_id) REFERENCES usuario (id)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;

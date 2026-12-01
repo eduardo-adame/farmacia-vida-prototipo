@@ -326,6 +326,15 @@
             <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i> Panel de Inicio
         </a>
 
+        @if(in_array(auth()->user()->rol, ['dueno', 'vendedor']))
+        <a href="{{ route('productos.index') }}" class="nav-link {{ request()->routeIs('productos.*') ? 'active' : '' }}">
+            <i data-lucide="package" style="width:18px;height:18px;"></i> Inventario
+        </a>
+        <a href="{{ route('categorias.index') }}" class="nav-link {{ request()->routeIs('categorias.*') ? 'active' : '' }}">
+            <i data-lucide="tags" style="width:18px;height:18px;"></i> Categorías
+        </a>
+        @endif
+
         @if(auth()->user()->rol === 'dueno')
         <a href="{{ route('usuarios.index') }}" class="nav-link {{ request()->routeIs('usuarios.*') ? 'active' : '' }}">
             <i data-lucide="users" style="width:18px;height:18px;"></i> Usuarios
