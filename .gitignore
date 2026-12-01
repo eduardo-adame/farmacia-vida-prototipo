@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+!.env.aws.example
+
+mysql/data
+docker/mysql
+
+*.log
+*.pid
+*.sock
+.DS_Store
+Thumbs.db
+
+# Archivos locales sensibles
+src/cookies.txt
+cookies.txt
